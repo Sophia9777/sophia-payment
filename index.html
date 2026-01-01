@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sophia - ระบบจัดการยอดผ่อน ✨</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;500&display=swap');
+        body { font-family: 'Kanit', sans-serif; background: linear-gradient(135deg, #ffdeff 0%, #ffafbd 50%, #ffc3a0 100%); min-height: 100vh; margin: 0; padding-bottom: 110px; overflow-x: hidden; }
+        .container { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); margin: 20px auto; padding: 25px; border-radius: 35px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 10px 30px rgba(255, 105, 180, 0.3); border: 2px solid rgba(255, 255, 255, 0.6); }
+        .shop-header { font-size: 38px; color: #ff1493; font-weight: bold; margin: 10px 0; }
+        .auth-toggle { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { padding: 8px 20px; border-radius: 20px; border: none; background: rgba(255, 255, 255, 0.5); color: #ff758c; cursor: pointer; transition: 0.3s; }
+        .tab-btn.active { background: #ff1493; color: white; }
+        input { width: 100%; padding: 12px 20px; border: 2px solid #ffdeff; border-radius: 25px; margin-bottom: 12px; outline: none; box-sizing: border-box; font-family: 'Kanit'; }
+        .btn-main { width: 100%; padding: 14px; background: linear-gradient(45deg, #ff7eb3, #ff1493); color: white; border: none; border-radius: 50px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        /* สไตล์แถบพลัง */
+        .progress-container { background: #f0f0f0; border-radius: 20px; height: 25px; margin: 15px 0; overflow: hidden; border: 2px solid #fff; }
+        .progress-bar { background: linear-gradient(90deg, #ff7eb3, #ff1493); height: 100%; width: 0%; transition: width 1.5s ease; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; font-weight: bold; }
+        
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 85px; background: white; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 -5px 25px rgba(255, 105, 180, 0.2); z-index: 100; border-top-left-radius: 35px; border-top-right-radius: 35px; }
+        .nav-item { text-align: center; color: #ff758c; cursor: pointer; flex: 1; transition: 0.3s; }
+        .nav-item.active { color: #ff1493; font-weight: bold; }
+        .nav-item i { font-size: 20px; }
+        .nav-item p { margin: 5px 0 0; font-size: 12px; }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 15px; background: white; border-radius: 15px; overflow: hidden; }
+        th { background: #ffeff5; color: #ff1493; padding: 12px 8px; }
+        td { padding: 10px 8px; border-bottom: 1px solid #f9f9f9; color: #666; }
+        .status-badge { padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; }
+        .status-approved { background: #e6ffed; color: #22c55e; }
+        .status-pending { background: #fff7ed; color: #f59e0b; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 class="shop-header">Sophia 🌸</h1>
+
+        <div id="page-auth" class="page active">
+            <div class="auth-toggle">
+                <button class="tab-btn active" onclick="setAuthMode('login', this)">เข้าสู่ระบบ</button>
+                <button class="tab-btn" onclick="setAuthMode('register', this)">ลงทะเบียน</button>
+            </div>
+            <input type="text" id="userInput" placeholder="ชื่อผู้ใช้งาน (Username)">
+            <div id="registerFields" style="display: none;">
+                <input type="number" id="goalInput" placeholder="ยอดเต็มของสินค้า">
+            </div>
+            <input type="tel" id="phoneInput" placeholder="เบอร์โทรศัพท์">
+            <button class="btn-main" onclick="handleAuth()">ตกลง ✨</button>
+        </div>
+
+        <div id="page-pay" class="page">
+            <img id="qrImage" src="https://promptpay.io/0981250127.png" style="width:180px; border-radius:15px; margin-bottom:10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+            <p style="color:#ff1493; font-weight:bold; margin-bottom: 15px;">พร้อมเพย์: 098-125-0127</p>
+            <input type="number" id="payAmount" placeholder="ยอดเงินที่โอน" oninput="updateQR(this.value)">
+            <input type="file" id="slipFile" accept="image/*" style="padding: 10px; border: 1px dashed #ff758c; border-radius: 15px; margin-bottom: 15px; font-size: 12px;">
+            <button class="btn-main" id="submitBtn" onclick="submitPayment()">ส่งสลิปตรวจสอบ ✨</button>
+        </div>
+
+        <div id="page-history" class="page">
+            <h2 style="color:#ff1493; font-size:18px;">ความคืบหน้า 🚀</h2>
+            <div class="progress-container"><div id="myBar" class="progress-bar">0%</div></div>
+            <p style="font-size:13px; color:#ff1493; font-weight: bold;">โอนแล้ว <span id="paidAmt">0</span> / <span id="goalAmt">0</span> บาท</p>
+            
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>วันที่</th>
+                            <th>ยอด</th>
+                            <th>สถานะ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyList">
+                        <tr><td colspan="3" style="padding: 20px;">กรุณาเข้าสู่ระบบก่อนนะคะ ✨</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-bar">
+        <div class="nav-item" onclick="showPage('pay', this)"><i class="fa-solid fa-receipt"></i><p>ส่งสลิป</p></div>
+        <div class="nav-item active" onclick="showPage('auth', this)"><i class="fa-solid fa-user-circle"></i><p>บัญชี</p></div>
+        <div class="nav-item" onclick="showPage('history', this)"><i class="fa-solid fa-history"></i><p>ประวัติ</p></div>
+    </nav>
+
+    <script>
+        // เปลี่ยน URL ตรงนี้เป็น URL ของคุณ
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxuDAgP-5QEnEsjYP9kQwVr0JUeb-iMxDthUaJkNv55xdH8UmmeelBdBom9RraB9rFX/exec"; 
+        
+        let currentMode = 'login';
+
+        function setAuthMode(mode, btn) {
+            currentMode = mode;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('registerFields').style.display = (mode === 'register') ? 'block' : 'none';
+        }
+
+        function showPage(id, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-'+id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+            if(id === 'history') loadHistory();
+        }
+
+        function updateQR(val) {
+            document.getElementById('qrImage').src = val > 0 ? `https://promptpay.io/0981250127/${val}.png` : `https://promptpay.io/0981250127.png`;
+        }
+
+        function handleAuth() {
+            const user = document.getElementById('userInput').value.trim();
+            if(!user) return alert("กรอกชื่อผู้ใช้งานด้วยน้า ✨");
+            showPage('pay', document.querySelectorAll('.nav-item')[0]);
+        }
+
+        async function submitPayment() {
+            const user = document.getElementById('userInput').value.trim();
+            const amount = document.getElementById('payAmount').value;
+            const goal = document.getElementById('goalInput').value;
+            const file = document.getElementById('slipFile').files[0];
+            
+            if(!user) return alert("กรุณาเข้าสู่ระบบก่อนนะคะ");
+            if(!amount || !file) return alert("กรุณากรอกยอดเงินและแนบสลิปค่ะ");
+            
+            const btn = document.getElementById('submitBtn');
+            btn.innerText = "กำลังส่งข้อมูล... ⏳"; btn.disabled = true;
+
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = async () => {
+                try {
+                    await fetch(SCRIPT_URL, { 
+                        method: "POST", 
+                        body: JSON.stringify({ username: user, amount: amount, fullPrice: goal, slipFile: reader.result }) 
+                    });
+                    alert("ส่งสลิปเรียบร้อย! ข้อมูลจะปรากฏเมื่อแอดมินอนุมัติค่ะ 💖");
+                    document.getElementById('payAmount').value = "";
+                    document.getElementById('slipFile').value = "";
+                } catch (e) { alert("เกิดข้อผิดพลาด ลองใหม่นะคะ"); }
+                btn.innerText = "ส่งสลิปตรวจสอบ ✨"; btn.disabled = false;
+            };
+        }
+
+        async function loadHistory() {
+            const user = document.getElementById('userInput').value.trim();
+            if (!user) return;
+            const listBody = document.getElementById('historyList');
+            listBody.innerHTML = '<tr><td colspan="3" style="padding: 20px;">กำลังโหลด... ⏳</td></tr>';
+            
+            try {
+                const res = await fetch(`${SCRIPT_URL}?user=${encodeURIComponent(user)}`);
+                const data = await res.json();
+                
+                const paid = parseFloat(data.total) || 0;
+                const goal = parseFloat(data.goal) || 0;
+                const percent = goal > 0 ? Math.min((paid / goal) * 100, 100).toFixed(1) : 0;
+
+                document.getElementById('myBar').style.width = percent + "%";
+                document.getElementById('myBar').innerText = percent + "%";
+                document.getElementById('paidAmt').innerText = paid.toLocaleString();
+                document.getElementById('goalAmt').innerText = goal.toLocaleString();
+
+                if(percent >= 100 && goal > 0) confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+
+                if (data.history.length > 0) {
+                    listBody.innerHTML = data.history.map(h => {
+                        const sClass = h.status === 'อนุมัติ' ? 'status-approved' : 'status-pending';
+                        return `<tr>
+                            <td>${h.date}</td>
+                            <td style="color:#ff1493; font-weight:bold;">${h.amount}</td>
+                            <td><span class="status-badge ${sClass}">${h.status}</span></td>
+                        </tr>`;
+                    }).join('');
+                } else {
+                    listBody.innerHTML = '<tr><td colspan="3" style="padding: 20px;">ยังไม่มีประวัติค่ะ 🌸</td></tr>';
+                }
+            } catch (e) { listBody.innerHTML = '<tr><td colspan="3">โหลดล้มเหลว</td></tr>'; }
+        }
+    </script>
+</body>
+</html>
